@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="720" viewBox="0 0 1160 720" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+    <style>
+      .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .box { fill: #f8fafc; stroke: #334155; stroke-width: 2; rx: 8; }
+      .accent { fill: #eff6ff; stroke: #1d4ed8; stroke-width: 2; rx: 8; }
+      .warn { fill: #fef3c7; stroke: #b45309; stroke-width: 2; rx: 8; }
+      .ok { fill: #ecfdf5; stroke: #047857; stroke-width: 2; rx: 8; }
+      .mem { fill: #f1f5f9; stroke: #475569; stroke-width: 2; rx: 8; }
+      .lbl { font-size: 13px; font-weight: 600; fill: #0f172a; text-anchor: middle; }
+      .sub { font-size: 11px; fill: #475569; text-anchor: middle; }
+      .edge { stroke: #1e293b; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .elbl { font-size: 11px; font-weight: 600; fill: #334155; }
+    </style>
+  </defs>
+
+  <rect width="1160" height="720" fill="#ffffff"/>
+  <text x="580" y="32" class="title" text-anchor="middle">Diagram Blok Arsitektur 2-Way Set-Associative Cache (FA-LRU v2 — 16 Blok, 4 Word/Blok)</text>
+
+  <!-- CPU Address -->
+  <rect x="370" y="50" width="420" height="52" class="accent"/>
+  <text x="580" y="72" class="lbl">CPU Word Address (16-bit referensi)</text>
+  <text x="580" y="91" class="sub">Tag (11 bit)  |  Set Index (3 bit: block_addr % 8)  |  Word Offset (2 bit)</text>
+
+  <!-- Set Selector -->
+  <rect x="380" y="128" width="400" height="46" class="box"/>
+  <text x="580" y="149" class="lbl">Decoder Set (8 Set: Indeks 0..7)</text>
+  <text x="580" y="165" class="sub">1 bit LRU/set (dimodelkan di simulator via timestamp LastUsed)</text>
+  <line x1="580" y1="102" x2="580" y2="128" class="edge"/>
+
+  <!-- Way 0 & Way 1 -->
+  <rect x="130" y="202" width="340" height="58" class="box"/>
+  <text x="300" y="225" class="lbl">Way 0 (Slot 0)</text>
+  <text x="300" y="244" class="sub">Valid (1b) | Tag (11b) | Freq[2:0] (0..7) | 4 Word</text>
+
+  <rect x="690" y="202" width="340" height="58" class="box"/>
+  <text x="860" y="225" class="lbl">Way 1 (Slot 1)</text>
+  <text x="860" y="244" class="sub">Valid (1b) | Tag (11b) | Freq[2:0] (0..7) | 4 Word</text>
+
+  <path d="M 480 174 L 300 202" class="edge"/>
+  <path d="M 680 174 L 860 202" class="edge"/>
+
+  <!-- Comparators -->
+  <rect x="200" y="290" width="200" height="46" class="accent"/>
+  <text x="300" y="311" class="lbl">Komparator Tag 0</text>
+  <text x="300" y="327" class="sub">Valid_0 &amp;&amp; (Tag_0 == Tag_CPU)</text>
+
+  <rect x="760" y="290" width="200" height="46" class="accent"/>
+  <text x="860" y="311" class="lbl">Komparator Tag 1</text>
+  <text x="860" y="327" class="sub">Valid_1 &amp;&amp; (Tag_1 == Tag_CPU)</text>
+
+  <line x1="300" y1="260" x2="300" y2="290" class="edge"/>
+  <line x1="860" y1="260" x2="860" y2="290" class="edge"/>
+
+  <!-- OR + Hit/Miss -->
+  <rect x="435" y="364" width="290" height="48" class="box"/>
+  <text x="580" y="385" class="lbl">OR Gate (Hit Signal) + 2:1 Way Mux</text>
+  <text x="580" y="402" class="sub">Memilih Data Word sesuai Offset (2 bit)</text>
+
+  <path d="M 300 336 L 490 364" class="edge"/>
+  <path d="M 860 336 L 670 364" class="edge"/>
+
+  <!-- HIT Path -->
+  <rect x="50" y="452" width="320" height="72" class="ok"/>
+  <text x="210" y="476" class="lbl">HIT Path (Hit Time = 1,15 Model Cycles)</text>
+  <text x="210" y="495" class="sub">Kirim Word ke CPU; Update bit LRU set</text>
+  <text x="210" y="511" class="sub">Freq = min(Freq + 1, 7) [3-bit Saturating]</text>
+  <path d="M 460 412 L 240 452" class="edge"/>
+  <text x="325" y="427" class="elbl">HIT = 1</text>
+
+  <!-- MISS Path -> Main Memory -->
+  <rect x="430" y="446" width="280" height="58" class="mem"/>
+  <text x="570" y="468" class="lbl">MISS: Akses Memori Utama</text>
+  <text x="570" y="485" class="sub">Ambil blok 4-word (+20,0 Model Cycles Penalty)</text>
+  <text x="570" y="499" class="sub">Lalu cek: Ada Way Kosong (Valid == 0)?</text>
+  <path d="M 580 412 L 575 446" class="edge"/>
+  <text x="586" y="434" class="elbl">MISS</text>
+
+  <!-- Fill Empty vs FA-LRU Victim -->
+  <rect x="780" y="432" width="330" height="52" class="box"/>
+  <text x="945" y="454" class="lbl">Ada Slot Kosong (Cold Miss)</text>
+  <text x="945" y="471" class="sub">Isi Way invalid: Valid=1, Tag, Update LRU, Freq=1</text>
+  <path d="M 710 468 L 780 458" class="edge"/>
+  <text x="735" y="455" class="elbl">Ya</text>
+
+  <rect x="780" y="512" width="330" height="72" class="warn"/>
+  <text x="945" y="535" class="lbl">Set Penuh: Unit FA-LRU (Victim Select)</text>
+  <text x="945" y="553" class="sub">Score(w) = RecencyRank(w) + 1.5 * Freq(w)</text>
+  <text x="945" y="570" class="sub">Evict skor terkecil (tie: LRU), isi baru (Freq=1)</text>
+  <path d="M 710 486 L 780 540" class="edge"/>
+  <text x="720" y="528" class="elbl">Tidak</text>
+
+  <!-- Periodic Aging -->
+  <rect x="190" y="636" width="780" height="54" class="accent"/>
+  <text x="580" y="658" class="lbl">Periodic Aging Global (Counter Modulo 32 Akses — 5 bit)</text>
+  <text x="580" y="676" class="sub">Setiap access_count % 32 == 0: seluruh line valid mengalami Freq = Freq // 2 (dicek setelah HIT maupun MISS)</text>
+  <path d="M 210 524 L 320 636" class="edge"/>
+  <path d="M 1050 484 L 1130 484 L 1130 663 L 970 663" class="edge"/>
+  <path d="M 945 584 L 840 636" class="edge"/>
+</svg>
